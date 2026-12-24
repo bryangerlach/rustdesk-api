@@ -409,15 +409,17 @@ func (s *ClientBuildService) startDVForgeBuild(cb *model.ClientBuild, jsonData [
 	return s.Update(cb)
 }
 
+func rdgenPlatform(target string) string {
+	target = strings.TrimSpace(target)
+	if target == "" {
+		return "windows"
+	}
+	return target
+}
+
 func (s *ClientBuildService) startRdgenBuild(cb *model.ClientBuild, jsonData []byte) error {
 	base := rdgenAPIBase()
-	platform := "windows"
-	if cb.Target != "" {
-		parts := strings.SplitN(cb.Target, "-", 2)
-		if parts[0] != "" {
-			platform = parts[0]
-		}
-	}
+	platform := rdgenPlatform(cb.Target)
 	endpoint := base + "/api/generate?platform_override=" + url.QueryEscape(platform)
 	if cb.Version != "" {
 		endpoint += "&version=" + url.QueryEscape(cb.Version)
@@ -522,7 +524,7 @@ func (s *ClientBuildService) refreshRdgenStatus(cb *model.ClientBuild) error {
 	base := rdgenAPIBase()
 	statusUrl := cb.StatusUrl
 	if statusUrl == "" {
-		statusUrl = "/api/status?uuid=" + url.QueryEscape(cb.JobId) + "&platform=windows&filename="
+		statusUrl = "/api/status?uuid=" + url.QueryEscape(cb.JobId) + "&platform=" + url.QueryEscape(rdgenPlatform(cb.Target)) + "&filename="
 	}
 	resp, err := buildHTTPClient.Get(base + statusUrl)
 	if err != nil {
